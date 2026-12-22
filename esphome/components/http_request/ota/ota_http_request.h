@@ -1,5 +1,6 @@
 #pragma once
 
+#include "esphome/components/md5/md5.h"
 #include "esphome/components/ota/ota_backend_factory.h"
 #include "esphome/core/component.h"
 #include "esphome/core/defines.h"
@@ -19,6 +20,7 @@ enum OtaHttpRequestError : uint8_t {
   OTA_MD5_INVALID = 0x10,
   OTA_BAD_URL = 0x11,
   OTA_CONNECTION_ERROR = 0x12,
+  OTA_INFLATE_ERROR = 0x13,
 };
 
 class OtaHttpRequestComponent final : public ota::OTAComponent, public Parented<HttpRequestComponent> {
@@ -49,6 +51,26 @@ class OtaHttpRequestComponent final : public ota::OTAComponent, public Parented<
   };
   Request &get_request_();
 
+  static constexpr uint16_t HTTP_RECV_BUFFER = 256;  // the firmware GET chunk size
+
+  /// The firmware as it arrives.
+  struct Download {
+    // Keep md5 first since its digest_ is alignas(32) on DMA-SHA variants
+    md5::MD5Digest md5;  // of the file as the server sends it
+    OtaHttpRequestComponent *self;
+    std::shared_ptr<HttpContainer> container;
+    uint32_t last_data_time;
+    RateLimiter<1000> progress_log;
+    uint8_t buf[HTTP_RECV_BUFFER];
+  };
+
+  /// Reads the next part of the firmware into download.buf. Returns its length, 0 at the end, or -1 on an error, which
+  /// is logged.
+  int read_firmware_(Download &download);
+#ifdef USE_OTA_DEFLATE
+  /// Inflates a gzip file whose first len bytes are in download.buf, and writes it to the backend.
+  uint8_t write_gzip_(ota::OTABackendPtr &backend, Download &download, size_t len);
+#endif
   void cleanup_(ota::OTABackendPtr backend, const std::shared_ptr<HttpContainer> &container, bool abort_backend);
   // Only reached from flash(), which returns early while request_ is null
   uint8_t do_ota_();
@@ -58,7 +80,6 @@ class OtaHttpRequestComponent final : public ota::OTAComponent, public Parented<
 
   std::unique_ptr<Request> request_;
   int status_ = -1;
-  static const uint16_t HTTP_RECV_BUFFER = 256;  // the firmware GET chunk size
 };
 
 }  // namespace esphome::http_request

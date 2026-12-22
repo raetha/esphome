@@ -1,6 +1,12 @@
 from esphome import automation
 import esphome.codegen as cg
-from esphome.components.ota import BASE_OTA_SCHEMA, OTAComponent, ota_to_code
+from esphome.components.ota import (
+    BASE_OTA_SCHEMA,
+    OTAComponent,
+    enable_deflate,
+    ota_to_code,
+)
+from esphome.config_helpers import filter_source_files_from_defines
 import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_PASSWORD, CONF_URL, CONF_USERNAME
 from esphome.core import coroutine_with_priority
@@ -39,8 +45,14 @@ CONFIG_SCHEMA = cv.All(
 )
 
 
+FILTER_SOURCE_FILES = filter_source_files_from_defines(
+    {"gzip_inflater.cpp": "USE_OTA_DEFLATE"}
+)
+
+
 @coroutine_with_priority(CoroPriority.OTA_UPDATES)
 async def to_code(config: ConfigType) -> None:
+    enable_deflate()
     var = cg.new_Pvariable(config[CONF_ID])
     await ota_to_code(var, config)
     await cg.register_component(var, config)
