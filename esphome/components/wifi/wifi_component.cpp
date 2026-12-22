@@ -1579,6 +1579,8 @@ void WiFiComponent::disable() {
   this->forget_ap_();
 #endif
   this->wifi_mode_(false, false);
+  // The device may have moved by the time Wi-Fi is enabled again, so old failures say nothing about its APs then
+  this->clear_all_bssid_priorities_();
 #ifdef USE_WIFI_AP_PERSISTENT
   this->ap_changed_ = 0;  // at once, not after ap_timeout
 #endif

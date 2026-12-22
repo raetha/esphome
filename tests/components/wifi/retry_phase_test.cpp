@@ -168,5 +168,27 @@ TEST_F(WiFiRetryPhaseTest, RetryWithoutAJoinIsNotCounted) {
   EXPECT_EQ(this->wifi_.get_connect_attempts(), 0);
 }
 
+TEST_F(WiFiRetryPhaseTest, DisableForgetsTheFailuresOfAccessPoints) {
+  const std::vector<WiFiScanResult> results = {make_result("home", BSSID_A), make_result("home", BSSID_B)};
+  this->add_network_(make_ap("home"));
+  this->scan_(results);
+  ASSERT_EQ(host_hooks.last_connect.get_bssid(), BSSID_A);
+  // Fail until A has lost priority; the first failures only repeat the attempt
+  for (int i = 0; i < 5 && this->wifi_.get_sta_priority(BSSID_A) == 0; i++)
+    this->wifi_.check_connecting_finished(millis() + ATTEMPT_TIMEOUT_MS);
+  ASSERT_LT(this->wifi_.get_sta_priority(BSSID_A), 0);
+  // The adapter restart after the failures scans once more
+  this->scan_(results);
+  this->wifi_.check_scanning_finished();
+  ASSERT_EQ(host_hooks.last_connect.get_bssid(), BSSID_B);
+
+  this->wifi_.disable();
+  this->wifi_.enable();
+  this->scan_(results);
+
+  EXPECT_EQ(this->wifi_.get_sta_priority(BSSID_A), 0);
+  EXPECT_EQ(host_hooks.last_connect.get_bssid(), BSSID_A);
+}
+
 }  // namespace
 }  // namespace esphome::wifi::testing
