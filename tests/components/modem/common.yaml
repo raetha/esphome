@@ -19,3 +19,9 @@ esphome:
               modem.connected:
           then:
             logger.log: modem not connected
+      - modem.power_off:
+      - wait_until:
+          condition:
+            not:
+              modem.enabled:
+          timeout: 30s

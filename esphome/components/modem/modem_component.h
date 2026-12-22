@@ -120,12 +120,21 @@ class ModemComponent : public Component {
 
   bool is_connected() const { return this->component_state_.load() == ModemState::MODEM_STATE_CONNECTED; }
   bool is_disabled() const {
+#ifdef USE_MODEM_POWER_OFF
+    if (this->power_off_pending_.load()) {
+      return false;
+    }
+#endif
     return this->component_state_.load() == ModemState::MODEM_STATE_DISABLED &&
            this->target_state_.load() == ModemState::MODEM_STATE_DISABLED;
   }
   bool is_enabled() const { return !this->is_disabled(); }
   void enable();
   void disable();
+#ifdef USE_MODEM_POWER_OFF
+  /// Disable the modem, then send it its power-down command; is_enabled() stays true until that is done
+  void power_off();
+#endif
 #ifdef USE_MODEM_SEND_AT
   /// Queue an AT command for the modem task, which sends it at its next pass and logs the result and response.
   /// Returns false when a command is still queued or the command is too long.
@@ -206,6 +215,9 @@ class ModemComponent : public Component {
   /// Send an AT command; reply_ gets the whole reply on one line, including any +CME ERROR text
   esp_modem::command_result at_reply_(const char *cmd, uint32_t timeout = COMMAND_TIMEOUT_MS);
   void publish_status_();
+#ifdef USE_MODEM_POWER_OFF
+  void switch_off_();
+#endif
   /// Send the +++ escape with its guard times; true when the modem answered
   bool escape_data_mode_();
   /// Overflow a stuck CMUX receiver with flag bytes; true when the modem answers AT afterwards
@@ -296,6 +308,10 @@ class ModemComponent : public Component {
   std::atomic<uint8_t> probe_backoff_{0};
   // Set by loop() once on_sync ran; the task waits for it, not for any notification
   std::atomic<uint8_t> sync_acked_{0};
+#ifdef USE_MODEM_POWER_OFF
+  // Set by power_off() on the main loop, cleared by the task once the power-down command went out, or by enable()
+  std::atomic<uint8_t> power_off_pending_{0};
+#endif
 #ifdef USE_MODEM_SEND_AT
   // Set by send_at() on the main loop once at_command_ is written, cleared by the task after sending it
   std::atomic<uint8_t> at_pending_{0};

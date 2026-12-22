@@ -1,0 +1,13 @@
+esphome:
+  name: test
+  on_shutdown:
+    - modem.power_off:
+
+esp32:
+  board: esp32dev
+
+modem:
+  rx_pin: GPIO26
+  tx_pin: GPIO27
+  model: SIM7070
+  apn: internet

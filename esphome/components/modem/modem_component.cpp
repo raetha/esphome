@@ -127,6 +127,9 @@ ModemComponent::ModemComponent(InternalGPIOPin *tx_pin, InternalGPIOPin *rx_pin,
 
 void ModemComponent::enable() {
   ESP_LOGI(TAG, "Setting modem target state to CONNECTED");
+#ifdef USE_MODEM_POWER_OFF
+  this->power_off_pending_.store(0);
+#endif
   this->target_state_.store(ModemState::MODEM_STATE_CONNECTED);
   this->probe_backoff_.store(0, std::memory_order_relaxed);
   // A link that is already up has nothing to wait for; a lost one re-arms the timer itself
@@ -142,6 +145,26 @@ void ModemComponent::disable() {
   this->cancel_connect_timeout_();
   this->wake_task_();
 }
+
+#ifdef USE_MODEM_POWER_OFF
+void ModemComponent::power_off() {
+  // Before the target state, so the task cannot park in DISABLED without seeing it. Without a task it would stay set.
+  this->power_off_pending_.store(!this->is_failed());
+  this->disable();
+}
+
+void ModemComponent::switch_off_() {
+  // A modem that is off already stays silent, and so does one left in data mode by an ESP restart
+  if (this->dce_->sync() != command_result::OK) {
+    ESP_LOGW(TAG, "Modem not answering, so it was not switched off; it may be off already");
+  } else if (this->dce_->power_down() != command_result::OK) {
+    ESP_LOGW(TAG, "Modem did not confirm that it is switching off");
+  } else {
+    ESP_LOGI(TAG, "Modem switched off");
+  }
+  this->power_off_pending_.store(0);
+}
+#endif
 
 void ModemComponent::wake_task_() {
   if (this->task_.is_created()) {
@@ -552,7 +575,11 @@ void ModemComponent::run_task_() {
     this->step_delay_ms_ = 0;
     this->transition_to_(this->compute_next_state_());
     // Nothing to do while disabled or connected: enable(), disable() and the PPP events wake the task
-    const bool parked = this->component_state_.load() == this->target_state_.load();
+    bool parked = this->component_state_.load() == this->target_state_.load();
+#ifdef USE_MODEM_POWER_OFF
+    // The teardown has just ended, or power_off() was called during this pass
+    parked = parked && !this->power_off_pending_.load();
+#endif
     TickType_t wait = parked ? portMAX_DELAY : pdMS_TO_TICKS(this->step_delay_ms_);
 #ifdef USE_MODEM_POLL
     // Like send_at(), the poll goes out between state steps; while connected the next poll ends the wait
@@ -603,6 +630,11 @@ ModemState ModemComponent::compute_next_state_() {
   const ModemState state = this->component_state_.load();
   if (this->target_state_.load() == ModemState::MODEM_STATE_DISABLED) {
     if (state == ModemState::MODEM_STATE_DISABLED) {
+#ifdef USE_MODEM_POWER_OFF
+      if (this->power_off_pending_.load()) {
+        this->switch_off_();
+      }
+#endif
       return ModemState::MODEM_STATE_DISABLED;
     }
     if (state != ModemState::MODEM_STATE_DISCONNECTING) {

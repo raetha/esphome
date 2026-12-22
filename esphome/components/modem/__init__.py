@@ -162,6 +162,24 @@ for _name in ("enable", "disable"):
     automation.register_apply_action(
         f"modem.{_name}", MODEM_ID_SCHEMA, automation.ApplyCall(f"{_name}()")
     )
+_power_off_builder = automation.apply_action_builder(
+    "modem.power_off", MODEM_ID_SCHEMA, automation.ApplyCall("power_off()")
+)
+
+
+@automation.register_action(
+    "modem.power_off", automation.ApplyAction, MODEM_ID_SCHEMA, synchronous=True
+)
+async def power_off_to_code(
+    config: ConfigType,
+    action_id: ID,
+    template_arg: cg.TemplateArguments,
+    args: TemplateArgsType,
+) -> MockObj:
+    cg.add_define("USE_MODEM_POWER_OFF")
+    return await _power_off_builder(config, action_id, template_arg, args)
+
+
 _send_at_builder = automation.apply_action_builder(
     "modem.send_at",
     SEND_AT_SCHEMA,
