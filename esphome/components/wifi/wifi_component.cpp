@@ -757,7 +757,7 @@ void WiFiComponent::start() {
 
   SavedWifiSettings save{};
   if (this->pref_.load(&save)) {
-    ESP_LOGD(TAG, "Loaded settings: %s", save.ssid);
+    ESP_LOGD(TAG, "Loaded settings: " LOG_SECRET("'%s'"), save.ssid);
 
     WiFiAP sta{};
     sta.set_ssid(save.ssid);
@@ -1175,12 +1175,14 @@ void WiFiComponent::setup_ap_config_() {
 #endif
 
   char ip_buf[network::IP_ADDRESS_BUFFER_SIZE];
+  // clang-format off
   ESP_LOGCONFIG(TAG,
                 "Setting up AP:\n"
                 "  AP SSID: '%s'\n"
-                "  AP Password: '%s'\n"
+                "  AP Password: " LOG_SECRET("'%s'") "\n"
                 "  IP Address: %s",
                 this->ap_.ssid_.c_str(), this->ap_.password_.c_str(), this->wifi_soft_ap_ip().str_to(ip_buf));
+  // clang-format on
 
 #ifdef USE_WIFI_MANUAL_IP
   auto manual_ip = this->ap_.get_manual_ip();
@@ -1359,10 +1361,10 @@ void WiFiComponent::start_connecting(const WiFiAP &ap) {
 #ifdef ESPHOME_LOG_HAS_VERBOSE
   ESP_LOGV(TAG,
            "Connection Params:\n"
-           "  SSID: '%s'",
+           "  SSID: " LOG_SECRET("'%s'"),
            ap.ssid_.c_str());
   if (ap.has_bssid()) {
-    ESP_LOGV(TAG, "  BSSID: %s", bssid_s);
+    ESP_LOGV(TAG, "  BSSID: " LOG_SECRET("%s"), bssid_s);
   } else {
     ESP_LOGV(TAG, "  BSSID: Not Set");
   }
@@ -2901,7 +2903,7 @@ void WiFiComponent::process_roaming_scan_() {
 
 #if ESPHOME_LOG_LEVEL >= ESPHOME_LOG_LEVEL_VERBOSE
     format_mac_addr_upper(result.get_bssid().data(), bssid_buf);
-    ESP_LOGV(TAG, "Roam candidate %s %d dBm", bssid_buf, result.get_rssi());
+    ESP_LOGV(TAG, "Roam candidate " LOG_SECRET("%s") " %d dBm", bssid_buf, result.get_rssi());
 #endif
 
     // Track the best candidate
@@ -2921,7 +2923,7 @@ void WiFiComponent::process_roaming_scan_() {
   }
 
   format_mac_addr_upper(best->get_bssid().data(), bssid_buf);
-  ESP_LOGI(TAG, "Roaming to %s (%+d dB)", bssid_buf, improvement);
+  ESP_LOGI(TAG, "Roaming to " LOG_SECRET("%s") " (%+d dB)", bssid_buf, improvement);
 
   WiFiAP roam_params = *selected;
   apply_scan_result_to_params(roam_params, *best);

@@ -527,8 +527,8 @@ void WiFiComponent::wifi_process_event_(LTWiFiEvent *event) {
       auto &it = event->data.sta_connected;
       char bssid_buf[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
       format_mac_addr_upper(it.bssid, bssid_buf);
-      ESP_LOGV(TAG, "Connected ssid='%.*s' bssid=" LOG_SECRET("%s") " channel=%u, authmode=%s", it.ssid_len,
-               (const char *) it.ssid, bssid_buf, it.channel, get_auth_mode_str(it.authmode));
+      ESP_LOGV(TAG, "Connected ssid=" LOG_SECRET("'%.*s'") " bssid=" LOG_SECRET("%s") " channel=%u, authmode=%s",
+               it.ssid_len, (const char *) it.ssid, bssid_buf, it.channel, get_auth_mode_str(it.authmode));
       // Note: We don't set CONNECTED state here yet - wait for GOT_IP
       // This matches ESP32 IDF behavior where s_sta_connected is set but
       // wifi_sta_connect_status_() also checks got_ipv4_address_
@@ -588,13 +588,13 @@ void WiFiComponent::wifi_process_event_(LTWiFiEvent *event) {
       }
 
       if (it.reason == WIFI_REASON_NO_AP_FOUND) {
-        ESP_LOGW(TAG, "Disconnected ssid='%.*s' reason='Probe Request Unsuccessful'", it.ssid_len,
+        ESP_LOGW(TAG, "Disconnected ssid=" LOG_SECRET("'%.*s'") " reason='Probe Request Unsuccessful'", it.ssid_len,
                  (const char *) it.ssid);
         this->sta_state_ = static_cast<uint8_t>(LTWiFiSTAState::ERROR_NOT_FOUND);
       } else {
         char bssid_s[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
         format_mac_addr_upper(it.bssid, bssid_s);
-        ESP_LOGW(TAG, "Disconnected ssid='%.*s' bssid=" LOG_SECRET("%s") " reason='%s'", it.ssid_len,
+        ESP_LOGW(TAG, "Disconnected ssid=" LOG_SECRET("'%.*s'") " bssid=" LOG_SECRET("%s") " reason='%s'", it.ssid_len,
                  (const char *) it.ssid, bssid_s, get_disconnect_reason_str(it.reason));
         this->sta_state_ = static_cast<uint8_t>(LTWiFiSTAState::ERROR_FAILED);
       }

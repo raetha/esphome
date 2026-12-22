@@ -1106,8 +1106,8 @@ void WiFiComponent::wifi_process_event_(IDFWiFiEvent *data) {
 #if ESPHOME_LOG_LEVEL >= ESPHOME_LOG_LEVEL_VERBOSE
     char bssid_buf[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
     format_mac_addr_upper(it.bssid, bssid_buf);
-    ESP_LOGV(TAG, "Connected ssid='%.*s' bssid=" LOG_SECRET("%s") " channel=%u, authmode=%s", it.ssid_len,
-             (const char *) it.ssid, bssid_buf, it.channel, get_auth_mode_str(it.authmode));
+    ESP_LOGV(TAG, "Connected ssid=" LOG_SECRET("'%.*s'") " bssid=" LOG_SECRET("%s") " channel=%u, authmode=%s",
+             it.ssid_len, (const char *) it.ssid, bssid_buf, it.channel, get_auth_mode_str(it.authmode));
 #endif
     s_sta_connected = true;
 #if USE_NETWORK_IPV6
@@ -1142,8 +1142,8 @@ void WiFiComponent::wifi_process_event_(IDFWiFiEvent *data) {
 #if ESPHOME_LOG_LEVEL >= ESPHOME_LOG_LEVEL_INFO
       char roam_bssid_s[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
       format_mac_addr_upper(it.bssid, roam_bssid_s);
-      ESP_LOGI(TAG, "Roamed ssid='%.*s' bssid=" LOG_SECRET("%s") " channel=%u", it.ssid_len, (const char *) it.ssid,
-               roam_bssid_s, it.channel);
+      ESP_LOGI(TAG, "Roamed ssid=" LOG_SECRET("'%.*s'") " bssid=" LOG_SECRET("%s") " channel=%u", it.ssid_len,
+               (const char *) it.ssid, roam_bssid_s, it.channel);
 #endif
       bssid_t roam_bssid;
       std::copy(it.bssid, it.bssid + 6, roam_bssid.begin());
@@ -1192,7 +1192,8 @@ void WiFiComponent::wifi_process_event_(IDFWiFiEvent *data) {
   } else if (data->event_base == WIFI_EVENT && data->event_id == WIFI_EVENT_STA_DISCONNECTED) {
     const auto &it = data->data.sta_disconnected;
     if (it.reason == WIFI_REASON_ROAMING) {
-      ESP_LOGI(TAG, "Disconnected ssid='%.*s' reason='Station Roaming'", it.ssid_len, (const char *) it.ssid);
+      ESP_LOGI(TAG, "Disconnected ssid=" LOG_SECRET("'%.*s'") " reason='Station Roaming'", it.ssid_len,
+               (const char *) it.ssid);
       return;
     }
     const ExpectedLeave expected = s_expected_disconnect.consume_disconnect(
@@ -1203,13 +1204,13 @@ void WiFiComponent::wifi_process_event_(IDFWiFiEvent *data) {
       ESP_LOGD(TAG, "Expected leave of the previous %s",
                expected == ExpectedLeave::EXPECTED_LEAVE_AP ? LOG_STR_LITERAL("AP") : LOG_STR_LITERAL("attempt"));
     } else if (it.reason == WIFI_REASON_NO_AP_FOUND) {
-      ESP_LOGW(TAG, "Disconnected ssid='%.*s' reason='Probe Request Unsuccessful'", it.ssid_len,
+      ESP_LOGW(TAG, "Disconnected ssid=" LOG_SECRET("'%.*s'") " reason='Probe Request Unsuccessful'", it.ssid_len,
                (const char *) it.ssid);
       s_sta_connect_not_found = true;
     } else {
       char bssid_s[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
       format_mac_addr_upper(it.bssid, bssid_s);
-      ESP_LOGW(TAG, "Disconnected ssid='%.*s' bssid=" LOG_SECRET("%s") " reason='%s'", it.ssid_len,
+      ESP_LOGW(TAG, "Disconnected ssid=" LOG_SECRET("'%.*s'") " bssid=" LOG_SECRET("%s") " reason='%s'", it.ssid_len,
                (const char *) it.ssid, bssid_s, get_disconnect_reason_str(it.reason));
       s_sta_connect_error = true;
     }

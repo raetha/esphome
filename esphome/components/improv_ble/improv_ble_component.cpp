@@ -423,8 +423,8 @@ void ImprovBLEComponent::process_incoming_data_() {
         wifi::global_wifi_component->set_sta(sta);
         wifi::global_wifi_component->start_connecting(sta);
         this->set_state_(improv::STATE_PROVISIONING);
-        ESP_LOGD(TAG, "Received Improv Wi-Fi settings ssid=%s, password=" LOG_SECRET("%s"), command.ssid.c_str(),
-                 command.password.c_str());
+        ESP_LOGD(TAG, "Received Improv Wi-Fi settings ssid=" LOG_SECRET("%s") ", password=" LOG_SECRET("%s"),
+                 command.ssid.c_str(), command.password.c_str());
 
         this->set_timeout(WIFI_CONNECT_TIMEOUT_ID, 30000, [this]() { this->on_wifi_connect_timeout_(); });
         this->incoming_data_.clear();

@@ -485,8 +485,8 @@ void WiFiComponent::wifi_event_callback(System_Event_t *event) {
 #if ESPHOME_LOG_LEVEL >= ESPHOME_LOG_LEVEL_VERBOSE
       char bssid_buf[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
       format_mac_addr_upper(it.bssid, bssid_buf);
-      ESP_LOGV(TAG, "Connected ssid='%.*s' bssid=%s channel=%u", it.ssid_len, (const char *) it.ssid, bssid_buf,
-               it.channel);
+      ESP_LOGV(TAG, "Connected ssid=" LOG_SECRET("'%.*s'") " bssid=" LOG_SECRET("%s") " channel=%u", it.ssid_len,
+               (const char *) it.ssid, bssid_buf, it.channel);
 #endif
       global_wifi_component->sta_state_ = static_cast<uint8_t>(ESP8266WiFiSTAState::ASSOCIATED);
 #ifdef USE_WIFI_CONNECT_STATE_LISTENERS
@@ -499,13 +499,13 @@ void WiFiComponent::wifi_event_callback(System_Event_t *event) {
     case EVENT_STAMODE_DISCONNECTED: {
       auto it = event->event_info.disconnected;
       if (it.reason == REASON_NO_AP_FOUND) {
-        ESP_LOGW(TAG, "Disconnected ssid='%.*s' reason='Probe Request Unsuccessful'", it.ssid_len,
+        ESP_LOGW(TAG, "Disconnected ssid=" LOG_SECRET("'%.*s'") " reason='Probe Request Unsuccessful'", it.ssid_len,
                  (const char *) it.ssid);
         global_wifi_component->sta_state_ = static_cast<uint8_t>(ESP8266WiFiSTAState::ERROR_NOT_FOUND);
       } else {
         char bssid_s[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
         format_mac_addr_upper(it.bssid, bssid_s);
-        ESP_LOGW(TAG, "Disconnected ssid='%.*s' bssid=" LOG_SECRET("%s") " reason='%s'", it.ssid_len,
+        ESP_LOGW(TAG, "Disconnected ssid=" LOG_SECRET("'%.*s'") " bssid=" LOG_SECRET("%s") " reason='%s'", it.ssid_len,
                  (const char *) it.ssid, bssid_s, LOG_STR_ARG(get_disconnect_reason_str(it.reason)));
         global_wifi_component->sta_state_ = static_cast<uint8_t>(ESP8266WiFiSTAState::ERROR_FAILED);
       }

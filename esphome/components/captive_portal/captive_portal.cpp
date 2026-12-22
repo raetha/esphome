@@ -60,11 +60,13 @@ void CaptivePortal::handle_config(AsyncWebServerRequest *request) {
 void CaptivePortal::handle_wifisave(AsyncWebServerRequest *request) {
   const auto &ssid = request->arg(ESPHOME_F("ssid"));
   const auto &psk = request->arg(ESPHOME_F("psk"));
+  // clang-format off
   ESP_LOGI(TAG,
            "Requested WiFi Settings Change:\n"
-           "  SSID='%s'\n"
+           "  SSID=" LOG_SECRET("'%s'") "\n"
            "  Password=" LOG_SECRET("'%s'"),
            ssid.c_str(), psk.c_str());
+  // clang-format on
 #ifdef USE_ESP8266
   // ESP8266 is single-threaded, call directly
   wifi::global_wifi_component->save_wifi_sta(ssid.c_str(), psk.c_str());
