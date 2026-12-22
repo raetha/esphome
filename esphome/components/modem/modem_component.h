@@ -211,6 +211,13 @@ class ModemComponent : public Component {
   /// Overflow a stuck CMUX receiver with flag bytes; true when the modem answers AT afterwards
   bool flush_cmux_();
   void request_resync_();
+  /// CONNECTING goes on with polling the network attachment
+  void start_attach_polls_() {
+    this->connect_step_ = ConnectStep::CONNECT_STEP_RADIO_ON;
+    this->attach_polls_ = 0;
+    this->idle_polls_ = 0;
+    this->unknown_polls_ = 0;
+  }
   int read_stat_(const char *cmd, const char *prefix);
   int read_registration_();
   /// Set the UART rate; current_baud_rate_ follows when the UART takes it
@@ -330,6 +337,7 @@ class ModemComponent : public Component {
   bool modem_synced_{false};  // a modem that never answered has nothing to tear down
   bool answered_{false};      // the modem synced since boot, so its wiring and power are fine
   bool resync_{false};        // a command timed out, so CONNECTING syncs again first
+  bool redial_{false};        // a connection was lost, so DISCONNECTING may dial again without turning the radio off
   bool apn_pending_{false};   // ENABLING could not set the APN at CFUN=0, so CONNECTING sets it after the SIM check
   bool sim_restart_pending_{false};  // restarted for its SIM; run_task_() waits MODEM_RESTART_WAIT_MS
   bool sim_rf_off_{false};           // ENABLING left the modem at CFUN=4, so a SIM that stays unready may need CFUN=1

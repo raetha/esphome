@@ -636,6 +636,7 @@ ModemState ModemComponent::compute_next_state_() {
       ESP_LOGW(TAG, "Lost IP; PPP error %u", this->ppp_error_.load(std::memory_order_acquire));
       this->ppp_error_.store(0, std::memory_order_release);
       this->set_fault_(ModemFault::MODEM_FAULT_PPP);
+      this->redial_ = true;
       return ModemState::MODEM_STATE_DISCONNECTING;
     case ModemState::MODEM_STATE_DISCONNECTING:
       return this->handle_state_disconnecting_();
@@ -919,10 +920,7 @@ ModemState ModemComponent::handle_state_connecting_() {
       this->set_fault_(ModemFault::MODEM_FAULT_SETUP);
       return this->retry_(ModemState::MODEM_STATE_CONNECTING);
     }
-    this->connect_step_ = ConnectStep::CONNECT_STEP_RADIO_ON;
-    this->attach_polls_ = 0;
-    this->idle_polls_ = 0;
-    this->unknown_polls_ = 0;
+    this->start_attach_polls_();
   }
 
   int attached = 0;
@@ -1031,6 +1029,7 @@ ModemState ModemComponent::handle_state_wait_ip_() {
 }
 
 ModemState ModemComponent::handle_state_disconnecting_() {
+  const bool redial = std::exchange(this->redial_, false);
   // Each teardown command holds the task for up to 20 s, so a modem that never answered is skipped
   if (!this->modem_synced_) {
     return ModemState::MODEM_STATE_DISABLED;
@@ -1041,6 +1040,16 @@ ModemState ModemComponent::handle_state_disconnecting_() {
     // The next enable() probes the mode again and retries the exit; the fault keeps this visible
     ESP_LOGW(TAG, "Failed to leave data mode");
     this->set_teardown_fault_();
+  } else if (redial && this->target_state_.load() == ModemState::MODEM_STATE_CONNECTED) {
+    // PPP can be lost while the modem keeps its network; dialling again skips the registration that turning the radio
+    // off would cost. It is tried once per lost connection: if it fails, the next pass here turns the radio off.
+    int attached = 0;
+    if (this->dce_->get_network_attachment_state(attached) == command_result::OK && attached) {
+      ESP_LOGI(TAG, "Connection lost but still attached to the network; dialling again");
+      this->modem_synced_ = true;
+      this->start_attach_polls_();
+      return ModemState::MODEM_STATE_CONNECTING;
+    }
   }
   // Turn the radio off; waiting for the lost IP event could take up to 2 min. The SIM is powered down as well, as
   // ENABLING does anyway on a reconnect.
