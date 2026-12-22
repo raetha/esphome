@@ -20,6 +20,10 @@ enum OtaInflateResult {
    The distance alphabet has 30 symbols, so its table is kept small */
 enum { OTA_INFLATE_LIT_FAST_BITS = 9, OTA_INFLATE_DIST_FAST_BITS = 6 };
 
+/* The window every encoder must keep to, at least 1 << espota2.DEFLATE_WINDOW_BITS;
+   also the output buffer */
+enum { OTA_INFLATE_WINDOW_SIZE = 4096 };
+
 struct OtaInflateTree {
   uint16_t table[16]; /* table of code length counts */
   uint16_t *fast;     /* (len << 9) | symbol by the next input bits, 0 = longer code */

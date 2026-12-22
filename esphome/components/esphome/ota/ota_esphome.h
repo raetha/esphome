@@ -8,7 +8,7 @@
 #include "esphome/components/noise/noise_handshake.h"
 #endif
 #ifdef USE_OTA_DEFLATE
-#include "ota_esphome_inflate.h"
+#include "esphome/components/ota/ota_inflate.h"
 #endif
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
@@ -312,8 +312,6 @@ class ESPHomeOTAComponent final : public ota::OTAComponent {
                 "OTA_BUFFER_SIZE must fit a full encrypted data frame");
 #endif
 #ifdef USE_OTA_DEFLATE
-  // At least 1 << espota2.DEFLATE_WINDOW_BITS; also the inflate output buffer
-  static constexpr size_t OTA_INFLATE_WINDOW_SIZE = 4096;
   // Heap-allocated only while a deflate upload is negotiated; the decoder
   // state is the base so the read callback can recover the session
   struct InflateSession : OtaInflateState {

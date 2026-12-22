@@ -1,7 +1,7 @@
 #pragma once
 // On-device inflate speed for the ESPHome OTA decoder. Targets the decoder interface with dest_limit (dev as of
 // this writing); once the interface without dest_limit lands (#21641), drop the dest_limit line.
-#include "esphome/components/esphome/ota/ota_esphome_inflate.h"
+#include "esphome/components/ota/ota_inflate.h"
 #include "esphome/core/application.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"

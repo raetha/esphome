@@ -4,9 +4,9 @@
 #include <cstring>
 #include <vector>
 
-#include "esphome/components/esphome/ota/ota_esphome_inflate.h"
+#include "esphome/components/ota/ota_inflate.h"
 
-namespace esphome::testing {
+namespace esphome::ota::testing {
 
 // build_plain() compressed with the CLI's window (espota2.DEFLATE_WINDOW_BITS):
 //   DEFLATED = zlib.compress(plain, 9, wbits=-12)
@@ -927,4 +927,4 @@ TEST(OtaInflate, CorruptStreamsNeverEscapeTheWindow) {
   }
 }
 
-}  // namespace esphome::testing
+}  // namespace esphome::ota::testing

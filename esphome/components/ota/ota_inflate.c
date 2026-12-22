@@ -42,7 +42,7 @@
  * and the output is written straight into the ring window.
  */
 
-#include "ota_esphome_inflate.h"
+#include "ota_inflate.h"
 
 #include <stddef.h>
 

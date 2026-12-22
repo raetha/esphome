@@ -98,6 +98,15 @@ async def to_code(config: ConfigType) -> None:
         cg.add_library("Updater", None)
 
 
+def enable_deflate() -> None:
+    """Compile the on-the-fly inflater, except where the backend stores a gzip image.
+
+    ESP8266 and RP2040 inflate that at reboot.
+    """
+    if not (CORE.is_esp8266 or CORE.is_rp2):
+        cg.add_define("USE_OTA_DEFLATE")
+
+
 async def ota_to_code(var: MockObj, config: ConfigType) -> None:
     await cg.past_safe_mode()
     for key, (args, forward, state) in _STATE_AUTOMATIONS.items():
@@ -186,12 +195,13 @@ _filter_backend_source_files = filter_source_files_from_platform(
 
 # USE_OTA_SIGNED_VERIFICATION_MULTI_KEY is set only on ESP32/IDF;
 # USE_OTA_PARTITIONS is set by the esphome OTA platform when
-# allow_partition_access is enabled.
+# allow_partition_access is enabled; USE_OTA_DEFLATE by enable_deflate().
 _filter_define_source_files = filter_source_files_from_defines(
     {
         "ota_signature_esp_idf.cpp": "USE_OTA_SIGNED_VERIFICATION_MULTI_KEY",
         "ota_bootloader_esp_idf.cpp": "USE_OTA_PARTITIONS",
         "ota_partitions_esp_idf.cpp": "USE_OTA_PARTITIONS",
+        "ota_inflate.c": "USE_OTA_DEFLATE",
     }
 )
 
