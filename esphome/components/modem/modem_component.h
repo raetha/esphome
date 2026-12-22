@@ -317,6 +317,8 @@ class ModemComponent : public Component {
   uint8_t init_at_count_{0};
   uint8_t uart_port_{UART_NUM_MAX};
   uint8_t attach_polls_{0};
+  uint8_t ppp_refusals_{0};   // PPP starts in a row the modem refused, since its last restart for them
+  uint8_t ppp_restarts_{0};   // restarts for them since the last connection
   uint8_t idle_polls_{0};     // polls in a row that reported "not searching"
   uint8_t unknown_polls_{0};  // polls in a row with no usable registration state
   uint8_t sim_polls_{0};      // failed SIM status reads in this attempt

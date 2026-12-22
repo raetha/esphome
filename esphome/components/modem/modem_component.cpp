@@ -87,6 +87,11 @@ static constexpr int RADIO_STATE_FULL = 1;     // CFUN=1: radio on
 // After CFUN=0 a SIM7600 refuses CFUN=1 for about 0.5 s
 static constexpr uint8_t SIM_POWER_UP_ATTEMPTS = 8;
 static constexpr uint32_t SIM_POWER_UP_RETRY_MS = 250;
+// A modem that refuses to start PPP this many times in a row gets AT+CFUN=1,1: a SIM7070 can end up refusing every
+// start after a lost connection, and the radio off and on between two attempts does not change that. The count doubles
+// after each restart that brings no connection, up to 32.
+static constexpr uint8_t PPP_REFUSALS_BEFORE_RESTART = 2;
+static constexpr uint8_t PPP_RESTART_MAX_BACKOFF = 4;
 static constexpr uint8_t UART_EVENT_QUEUE_SIZE = 10;
 static constexpr uint32_t BAUD_PREF_HASH = 76007670UL;
 static constexpr uint32_t PIN_PREF_HASH = 76007671UL;
@@ -602,6 +607,9 @@ ModemState ModemComponent::retry_(ModemState state, uint32_t delay_ms) {
 ModemState ModemComponent::compute_next_state_() {
   const ModemState state = this->component_state_.load();
   if (this->target_state_.load() == ModemState::MODEM_STATE_DISABLED) {
+    // enable() starts these over
+    this->ppp_refusals_ = 0;
+    this->ppp_restarts_ = 0;
     if (state == ModemState::MODEM_STATE_DISABLED) {
       return ModemState::MODEM_STATE_DISABLED;
     }
@@ -834,6 +842,19 @@ ModemState ModemComponent::handle_state_enabling_() {
 }
 
 ModemState ModemComponent::handle_state_synced_() {
+  if (this->ppp_refusals_ >= PPP_REFUSALS_BEFORE_RESTART << this->ppp_restarts_) {
+    ESP_LOGW(TAG, "PPP refused %u times in a row; restarting the modem (AT+CFUN=1,1)", this->ppp_refusals_);
+    this->ppp_refusals_ = 0;
+    if (this->ppp_restarts_ < PPP_RESTART_MAX_BACKOFF) {
+      this->ppp_restarts_++;
+    }
+    // The restart can cut its own OK short, so only an ERROR means it did not happen
+    if (this->at_reply_("AT+CFUN=1,1") != command_result::FAIL) {
+      delay(MODEM_RESTART_WAIT_MS);  // NOLINT: on the modem task, so nothing reaches a restarting modem
+      return ModemState::MODEM_STATE_ENABLING;
+    }
+    ESP_LOGW(TAG, "The modem refused the restart: %s", this->reply_);
+  }
   // transition_to_() gave on_sync its head start; a command it queued went out at the top of this pass
   bool failed = false;
   for (uint8_t i = 0; i != this->init_at_count_; i++) {
@@ -1002,15 +1023,18 @@ ModemState ModemComponent::handle_state_connecting_() {
   this->ppp_error_.store(0, std::memory_order_release);
   if (!this->dce_->set_mode(modem_mode::CMUX_MODE)) {
     ESP_LOGE(TAG, "Failed to enter PPP. Resetting modem.");
+    this->ppp_refusals_++;  // SYNCED resets it long before it could wrap
     this->set_fault_(ModemFault::MODEM_FAULT_PPP);
     return ModemState::MODEM_STATE_DISCONNECTING;
   }
+  this->ppp_refusals_ = 0;
   this->state_started_ms_ = millis();
   return ModemState::MODEM_STATE_WAIT_IP;
 }
 
 ModemState ModemComponent::handle_state_wait_ip_() {
   if (this->got_ip_.load(std::memory_order_acquire)) {
+    this->ppp_restarts_ = 0;
     this->set_fault_(ModemFault::MODEM_FAULT_NONE);
     return ModemState::MODEM_STATE_CONNECTED;
   }
